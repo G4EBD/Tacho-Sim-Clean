@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tacho Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="stage">
+
+    <!-- ===================== Side panel (left — read first) =========== -->
+    <aside class="panel">
+      <h1>Tacho Simulator</h1>
+
+      <ul class="steps">
+        <li><strong>Set the time since the card was last removed</strong> (below).</li>
+        <li><strong>Click slot 1</strong> to insert the driver card.</li>
+      </ul>
+      <p class="steps__note">From there, work the tacho just like the real unit.</p>
+
+      <div class="panel__config">
+        <label class="panel__label" for="gap-d">Time since card removed</label>
+        <div class="panel__gap">
+          <input type="number" id="gap-d" min="0" max="99" step="1" inputmode="numeric" />
+          <span>d</span>
+          <input type="number" id="gap-h" min="0" max="23" step="1" inputmode="numeric" />
+          <span>h</span>
+          <input type="number" id="gap-m" min="0" max="59" step="5" inputmode="numeric" />
+          <span>m</span>
+        </div>
+      </div>
+
+      <div class="panel__status">
+        <div>Now: <code id="dbg-now">&mdash;</code></div>
+        <div>Last w/d: <code id="dbg-wd">&mdash;</code></div>
+        <div>Node: <code id="dbg-node">&mdash;</code></div>
+        <div>Begin country: <code id="dbg-country">&mdash;</code></div>
+        <div>Manual blocks: <code id="dbg-blocks">0</code></div>
+      </div>
+
+      <div class="panel__loader" id="loader" hidden>
+        <p class="panel__err" id="loader-msg">Could not fetch <code>flow.yaml</code> (this happens
+          when opening the page directly from <code>file://</code>). Pick the file manually:</p>
+        <input type="file" id="yaml-file" accept=".yaml,.yml" />
+      </div>
+
+      <button class="panel__reset" id="reset" title="Reload flow.yaml and restart">&#8635; Reload</button>
+
+      <footer class="panel__credit">
+        <span class="panel__credit-title">Tacho Simulator</span>
+        <span>Developed by Geoff Stockley</span>
+        <span>&copy; 2026 Geoff Stockley &middot; All rights reserved</span>
+      </footer>
+    </aside>
+
+    <!-- ===================== The tachograph unit ===================== -->
+    <div class="tacho" role="application" aria-label="Tacho simulator">
+
+      <!-- Corner mounting screws -->
+      <span class="screw screw--tl" aria-hidden="true"></span>
+      <span class="screw screw--tr" aria-hidden="true"></span>
+      <span class="screw screw--bl" aria-hidden="true"></span>
+      <span class="screw screw--br" aria-hidden="true"></span>
+
+      <!-- Top region: display + keys (left), release lever, printer (right) -->
+      <div class="tacho__top">
+
+        <div class="tacho__left">
+
+          <!-- Display -->
+          <div class="screen" id="screen" aria-live="polite">
+            <pre class="screen__text" id="screen-text"></pre>
+          </div>
+
+          <!-- Button row: Back, Up, Down, OK -->
+          <div class="keys">
+            <button class="btn btn--key" data-action="back" title="Back / cancel">&#10554;</button>
+            <button class="btn btn--key" data-action="up"   title="Up">&#9650;</button>
+            <button class="btn btn--key" data-action="down" title="Down">&#9660;</button>
+            <button class="btn btn--key btn--ok" data-action="ok" title="OK / menu">OK</button>
+          </div>
+
+        </div>
+
+        <!-- Release lever -->
+        <div class="lever" aria-hidden="true"></div>
+
+        <!-- Printer drawer -->
+        <div class="printer" aria-hidden="true">
+          <span class="printer__handle"></span>
+        </div>
+
+      </div>
+
+      <!-- Bottom region: card slot 1, driver buttons, card slot 2 -->
+      <div class="tacho__cards">
+
+        <button class="slot slot--1" data-slot="1" id="slot-1"
+                title="Driver 1 card slot — click to insert / eject">
+          <span class="slot__num">1</span>
+          <span class="slot__state" id="slot-1-state">empty</span>
+        </button>
+
+        <div class="drivers">
+          <button class="btn btn--driver" data-action="combi_1" title="Driver 1 — activity / hold to eject">
+            <svg class="driver-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.4"/>
+              <path d="M5 20c0-3.7 3.1-6.3 7-6.3s7 2.6 7 6.3z"/>
+            </svg>
+            <span class="btn__num">1</span>
+          </button>
+          <button class="btn btn--driver" data-action="combi_2" title="Driver 2 — activity / hold to eject">
+            <svg class="driver-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.4"/>
+              <path d="M5 20c0-3.7 3.1-6.3 7-6.3s7 2.6 7 6.3z"/>
+            </svg>
+            <span class="btn__num">2</span>
+          </button>
+        </div>
+
+        <button class="slot slot--2" data-slot="2" id="slot-2"
+                title="Driver 2 card slot">
+          <span class="slot__num">2</span>
+          <span class="slot__state" id="slot-2-state">empty</span>
+        </button>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script src="vendor/js-yaml.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

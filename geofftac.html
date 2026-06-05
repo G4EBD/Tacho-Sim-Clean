@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geofftac — card trace</title>
+  <link rel="stylesheet" href="geofftac.css" />
+</head>
+<body>
+  <header class="gt-header">
+    <a class="gt-back" href="index.html">&#8592; Back to simulator</a>
+    <h1>Geofftac</h1>
+    <span class="gt-sub">driver card activity</span>
+  </header>
+  <div class="gt-driver"><span id="holder"></span></div>
+
+  <main class="gt-main">
+    <div class="gt-legend">
+      <span class="gt-key"><i class="sw drive"></i>Driving</span>
+      <span class="gt-key"><i class="sw work"></i>Other work</span>
+      <span class="gt-key"><i class="sw poa"></i>POA</span>
+      <span class="gt-key"><i class="sw rest"></i>Rest</span>
+      <span class="gt-key"><i class="sw unknown"></i>?</span>
+      <span class="gt-key"><i class="sw manual"></i>Manual entry</span>
+    </div>
+    <div id="days"></div>
+  </main>
+
+  <script src="geofftac.js"></script>
+</body>
+</html>

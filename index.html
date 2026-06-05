@@ -47,6 +47,8 @@
 
       <button class="panel__reset" id="reset" title="Reload flow.yaml and restart">&#8635; Reload</button>
 
+      <a class="panel__link" href="geofftac.html">View card trace (Geofftac) &#8599;</a>
+
       <footer class="panel__credit">
         <span class="panel__credit-title">Tacho Simulator</span>
         <span>Developed by Geoff Stockley</span>
@@ -129,6 +131,15 @@
     </div>
 
   </main>
+
+  <!-- Hidden driver-name menu (easter egg) -->
+  <div class="egg" id="egg-menu" hidden>
+    <div class="egg__panel">
+      <h2 class="egg__title">Driver</h2>
+      <div class="egg__opts" id="egg-opts"></div>
+      <button class="egg__close" id="egg-close">Close</button>
+    </div>
+  </div>
 
   <script src="vendor/js-yaml.min.js"></script>
   <script src="app.js"></script>

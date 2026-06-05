@@ -318,3 +318,56 @@ body {
   cursor: pointer;
 }
 .panel__reset:hover { background: var(--btn-hi); }
+
+.panel__link {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: #8ecaff;
+  text-decoration: none;
+}
+.panel__link:hover { text-decoration: underline; }
+
+/* ===================== Hidden driver-name menu (easter egg) ============ */
+.egg {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.55);
+}
+.egg[hidden] { display: none; }
+.egg__panel {
+  background: linear-gradient(180deg, var(--case-face), var(--case));
+  border: 1px solid var(--case-edge);
+  border-radius: 12px;
+  padding: 20px 22px;
+  width: 260px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.6);
+  text-align: center;
+}
+.egg__title { margin: 0 0 14px; font-size: 16px; color: var(--text); }
+.egg__opts { display: grid; gap: 8px; margin-bottom: 14px; }
+.egg__opt {
+  padding: 10px; font-family: inherit; font-size: 14px;
+  color: var(--text); background: var(--btn-face);
+  border: 1px solid var(--btn-edge); border-radius: 8px; cursor: pointer;
+}
+.egg__opt:hover { background: var(--btn-hi); }
+.egg__close {
+  font-family: inherit; font-size: 12px; color: #aab;
+  background: none; border: none; cursor: pointer; text-decoration: underline;
+}
+
+/* "Hard to read" glitch while the gag name is active */
+@keyframes gt-glitch {
+  0%   { transform: translate(0, 0) skewX(0); }
+  25%  { transform: translate(-1px, 1px) skewX(-3deg); }
+  50%  { transform: translate(1px, -1px) skewX(2deg); }
+  75%  { transform: translate(-1px, -1px) skewX(-2deg); }
+  100% { transform: translate(1px, 1px) skewX(3deg); }
+}
+.screen--glitch .screen__text {
+  animation: gt-glitch .16s infinite steps(2);
+  filter: blur(.7px);
+  text-shadow: 1.5px 0 rgba(200,0,0,.5), -1.5px 0 rgba(0,0,200,.5);
+}

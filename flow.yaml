@@ -25,6 +25,15 @@ meta:
   # Shown briefly when the driver tries to eject off the idle/home screen.
   eject_blocked_msg: "ejection not possible"
 
+  # Hidden easter egg: click the printer tray trigger_clicks times (rapidly) to
+  # open a menu that changes the driver name. Picking glitch_name freezes the
+  # screen on glitch_text (a hard-to-read gag). Reload restores the default.
+  easter_egg:
+    trigger_clicks: 10
+    names: ["Trainee", "Stockley G", "Dowsett D"]
+    glitch_name: "Dowsett D"
+    glitch_text: ["Don doesn't", "drive"]
+
   # ---- Real-clock wiring --------------------------------------------------
   # The engine fills these context vars at startup (and whenever the trainer
   # changes the gap in the side panel) from the real wall clock minus the
@@ -45,7 +54,7 @@ context:
   # at runtime from the real clock minus the gap (see meta.clock + the side
   # panel). The values below are only fallbacks if meta.clock is removed.
   base_date: "2026-05-20"     # withdrawal day (midnight), YYYY-MM-DD
-  card_holder: "SMITH J"      # name read from the inserted driver card
+  card_holder: "Trainee"      # name read from the inserted driver card
   last_withdrawal_min: 1110   # 18:30 on day 0  (18*60 + 30)
   now_min: 1815               # 06:15 on day 1  (24*60 + 6*60 + 15)
   cursor_min: 1110            # working cursor for the manual-entry loop (= start)
@@ -145,7 +154,20 @@ nodes:
       - "Add entries?"
     default: "yes"
     yes: me_begin
-    no: begin_country
+    no: no_entries             # declining still records the (blank) gap on Geofftac
+
+  # ---- Declined manual entry: save an EMPTY trace so Geofftac shows the gap --
+  # withdrawal -> now with no bands (demonstrates "no entries = no data recorded").
+  no_entries:
+    type: action
+    set: { blocks: [] }
+    save_trace:
+      key: geofftac.trace
+      periods: blocks
+      withdrawal: last_withdrawal_min
+      now: now_min
+      holder: card_holder
+    next: begin_country
 
   # ---- Manual-entry loop: prepare cursor at the withdrawal time -----------
   me_begin:
@@ -189,8 +211,22 @@ nodes:
     display:
       - "Confirm entries?"
     default: "yes"
-    yes: begin_country
+    yes: save_trace            # persist for Geofftac, then begin country
     no: me_begin               # discard and re-enter
+
+  # ---- Save the driver-1 manual entries for the Geofftac trace page -------
+  # `save_trace` is an engine directive: it writes the named context vars to
+  # localStorage (key 'geofftac.trace') as absolute epoch-ms times. Purely
+  # additive — the flow continues straight on to `next`.
+  save_trace:
+    type: action
+    save_trace:
+      key: geofftac.trace
+      periods: blocks
+      withdrawal: last_withdrawal_min
+      now: now_min
+      holder: card_holder
+    next: begin_country
 
   # ---- Country at start of the new working period ------------------------
   begin_country:

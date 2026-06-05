@@ -29,6 +29,11 @@
   const gapD      = document.getElementById("gap-d");
   const gapH      = document.getElementById("gap-h");
   const gapM      = document.getElementById("gap-m");
+  const screenBox = document.getElementById("screen");
+  const printerEl = document.querySelector(".printer");
+  const eggMenu   = document.getElementById("egg-menu");
+  const eggOpts   = document.getElementById("egg-opts");
+  const eggClose  = document.getElementById("egg-close");
 
   // ---- Engine state -------------------------------------------------------
   let flow = null;        // parsed YAML
@@ -37,6 +42,10 @@
   let ui = {};            // transient per-node widget state
   let cardIn = false;     // driver-1 card present?
   let cardIn2 = false;    // driver-2 card present?
+  let eggGlitch = false;  // easter-egg "Dowsett" mode — freezes + scrambles screen
+  let eggTimer = null;    // glitch scramble timer
+  let printerClicks = 0;  // hidden-menu trigger counter
+  let printerTimer = null;
   let splashTimer = null;
   let blinkTimer = null;  // flashes the active manual-entry field
   let currentGapMin = 0;  // "time since card removed" (minutes), trainer-set
@@ -73,7 +82,7 @@
     reader.readAsText(file);
   });
 
-  resetBtn.addEventListener("click", loadFlow);
+  resetBtn.addEventListener("click", () => { clearTrace(); loadFlow(); });
 
   // =========================================================================
   //  Flow lifecycle
@@ -93,6 +102,8 @@
     updateClockReadout();
     cardIn = false;
     cardIn2 = false;
+    stopGlitch();              // clear the easter-egg gag on any reset
+    closeEggMenu();
     updateSlot();
     enterNode(flow.start);
   }
@@ -149,8 +160,9 @@
     ui = {};
 
     switch (n.type) {
-      case "action":            // side-effect node: apply `set`, jump to `next`
+      case "action":            // side-effect node: apply `set`, optional save, jump
         applySet(n.set);
+        if (n.save_trace) saveTrace(n.save_trace);
         return enterNode(n.next);
 
       case "branch":            // conditional jump on a context var's truthiness
@@ -194,6 +206,7 @@
   //  Rendering
   // =========================================================================
   function render() {
+    if (eggGlitch) return;            // the glitch timer owns the screen
     const n = node();
     let lines;
 
@@ -262,7 +275,7 @@
   //  Action dispatch  (buttons -> engine)
   // =========================================================================
   function dispatch(action) {
-    if (!flow) return;
+    if (!flow || eggGlitch) return;   // gag mode freezes all tacho input
     const n = node();
 
     // Insert (either slot): only when empty AND the current node accepts it
@@ -271,7 +284,8 @@
       const two = action.endsWith("2");
       if (two ? cardIn2 : cardIn) return;
       if (!(n.on && n.on[action])) return;       // can only insert from the home screen
-      if (two) cardIn2 = true; else cardIn = true;
+      if (two) { cardIn2 = true; }
+      else { cardIn = true; clearTrace(); }      // a fresh driver-1 card starts a clean trace
       updateSlot();
       enterNode(n.on[action]);
       return;
@@ -404,6 +418,78 @@
     }
   }
 
+  // Persist the manual-entry trace for the Geofftac page (additive; never throws).
+  // cfg names the context vars: { key, periods, withdrawal, now, holder }.
+  function saveTrace(cfg) {
+    try {
+      const ms = (min) => baseDatePlus(min).getTime();
+      const periods = (ctx[cfg.periods] || []).map((b) => ({
+        activity: b.activity, startMs: ms(b.from), endMs: ms(b.to),
+      }));
+      const payload = {
+        savedAt: Date.now(),
+        holder: ctx[cfg.holder] || "",
+        withdrawalMs: ms(num(ctx[cfg.withdrawal])),
+        nowMs: ms(num(ctx[cfg.now])),
+        manual: periods,
+      };
+      localStorage.setItem(cfg.key || "geofftac.trace", JSON.stringify(payload));
+    } catch (e) {
+      /* localStorage may be blocked (private mode / some file:// browsers) */
+    }
+  }
+
+  // Wipe the saved Geofftac trace (on Reload or a fresh driver-1 card insert),
+  // so stale manual entries don't linger when no new entry is made.
+  function clearTrace() {
+    try { localStorage.removeItem("geofftac.trace"); } catch (e) { /* blocked */ }
+  }
+
+  // ---- Easter egg: hidden driver-name menu --------------------------------
+  function eggCfg() { return (flow && flow.meta && flow.meta.easter_egg) || {}; }
+
+  function openEggMenu() {
+    if (!eggOpts || !eggMenu) return;
+    eggOpts.innerHTML = "";
+    (eggCfg().names || []).forEach((name) => {
+      const b = document.createElement("button");
+      b.className = "egg__opt";
+      b.textContent = name;
+      b.addEventListener("click", () => selectName(name));
+      eggOpts.appendChild(b);
+    });
+    eggMenu.hidden = false;
+  }
+  function closeEggMenu() { if (eggMenu) eggMenu.hidden = true; }
+
+  function selectName(name) {
+    ctx.card_holder = name;
+    closeEggMenu();
+    if (name === eggCfg().glitch_name) startGlitch();
+    else { stopGlitch(); render(); }
+  }
+
+  function startGlitch() {
+    eggGlitch = true;
+    stopBlink();
+    if (screenBox) screenBox.classList.add("screen--glitch");
+    const base = eggCfg().glitch_text || ["", ""];
+    const junk = "▓▒░#@%&*?!/\\=+";
+    const scramble = (s) => s.replace(/\S/g, (ch) =>
+      Math.random() < 0.5 ? junk[(Math.random() * junk.length) | 0] : ch);
+    const tick = () => {
+      const clean = Math.random() < 0.18;     // occasional legible frame
+      screenEl.textContent = base.map((l) => (clean ? l : scramble(l))).join("\n");
+    };
+    tick();
+    eggTimer = setInterval(tick, 120);
+  }
+  function stopGlitch() {
+    eggGlitch = false;
+    if (eggTimer) { clearInterval(eggTimer); eggTimer = null; }
+    if (screenBox) screenBox.classList.remove("screen--glitch");
+  }
+
   // {{var}}  {{var|time}}  {{var|hhmm}}  {{var|count}}
   function renderTemplate(line) {
     return String(line).replace(/\{\{\s*([\w.]+)\s*(?:\|\s*(\w+)\s*)?\}\}/g, (_, key, filter) => {
@@ -532,6 +618,17 @@
   if (gapD) gapD.addEventListener("change", onGapChange);
   if (gapH) gapH.addEventListener("change", onGapChange);
   if (gapM) gapM.addEventListener("change", onGapChange);
+
+  // Easter egg: rapid clicks on the printer tray open the hidden name menu.
+  if (printerEl) printerEl.addEventListener("click", () => {
+    const need = eggCfg().trigger_clicks || 10;
+    printerClicks++;
+    clearTimeout(printerTimer);
+    printerTimer = setTimeout(() => { printerClicks = 0; }, 1500);   // reset if you pause
+    if (printerClicks >= need) { printerClicks = 0; openEggMenu(); }
+  });
+  if (eggClose) eggClose.addEventListener("click", closeEggMenu);
+  if (eggMenu) eggMenu.addEventListener("click", (e) => { if (e.target === eggMenu) closeEggMenu(); });
 
   // Keyboard convenience.
   document.addEventListener("keydown", (e) => {
